@@ -9,11 +9,14 @@ import {
   SelectContent,
   SelectItem,
   SelectNoneItem,
+  SelectSeparator,
   SelectValue,
   fromSelectValue,
   toSelectValue,
 } from "../components/ui/select";
 import { TagMultiSelectInput } from "../components/TagMultiSelectInput";
+import { RegistBookDialog } from "../components/RegistBookDialog";
+import { IconAdd } from "../components/icons/IconAdd";
 import { Button } from "../components/ui/button";
 import { useApp } from "../context/AppContext";
 import { useAuth } from "../auth/AuthContext";
@@ -32,6 +35,9 @@ type TimerPageProps = {
 };
 
 const TIMER_INPUTS_STORAGE_VERSION = 1 as const;
+
+// 書籍プルダウンの「書籍を新規追加」項目用の予約値（選択値としては保持しない）
+const CREATE_BOOK_SELECT_VALUE = "__create_book__";
 
 function getTimerInputsStorageKey(uid: string | undefined) {
   return `yomzoy:timerInputs:v${TIMER_INPUTS_STORAGE_VERSION}:${uid ?? "anon"}`;
@@ -110,6 +116,7 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
     [user?.uid],
   );
   const [values, setValues] = useState(getDefaultTimerInputs);
+  const [isRegistBookDialogOpen, setIsRegistBookDialogOpen] = useState(false);
 
   useEffect(() => {
     const restored = loadPersistedTimerInputs(storageKey);
@@ -202,17 +209,26 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
               instance={
                 <Select
                   value={toSelectValue(values.selectedBookId)}
-                  onValueChange={(next) =>
+                  onValueChange={(next) => {
+                    if (next === CREATE_BOOK_SELECT_VALUE) {
+                      setIsRegistBookDialogOpen(true);
+                      return;
+                    }
                     setValues((prev) => ({
                       ...prev,
                       selectedBookId: fromSelectValue(next),
-                    }))
-                  }
+                    }));
+                  }}
                 >
                   <NeumorphicSelectTrigger id="book">
                     <SelectValue placeholder="選択なし" />
                   </NeumorphicSelectTrigger>
                   <SelectContent>
+                    <SelectItem value={CREATE_BOOK_SELECT_VALUE}>
+                      <IconAdd size={4} />
+                      書籍を新規追加
+                    </SelectItem>
+                    <SelectSeparator />
                     <SelectNoneItem />
                     {books.map((book) => (
                       <SelectItem key={book.id} value={book.id}>
@@ -221,6 +237,14 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
                     ))}
                   </SelectContent>
                 </Select>
+              }
+            />
+
+            <RegistBookDialog
+              open={isRegistBookDialogOpen}
+              onOpenChange={setIsRegistBookDialogOpen}
+              onRegistered={(bookId) =>
+                setValues((prev) => ({ ...prev, selectedBookId: bookId }))
               }
             />
 
