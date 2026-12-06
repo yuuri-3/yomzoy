@@ -107,9 +107,10 @@ export function MockAppProvider({
     };
 
     const addBook = async (book: Omit<Book, "id" | "createdAt">) => {
+      const id = `book-${Date.now()}`;
       setBooks((prev) => [
         {
-          id: `book-${Date.now()}`,
+          id,
           title: book.title,
           ...(book.author !== undefined ? { author: book.author } : {}),
           memos: book.memos ?? [],
@@ -117,6 +118,7 @@ export function MockAppProvider({
         },
         ...prev,
       ]);
+      return id;
     };
 
     const updateBook = async (id: string, updates: Partial<Book>) => {

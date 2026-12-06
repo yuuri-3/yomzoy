@@ -36,7 +36,7 @@ import { getTotalPauseSeconds, normalizePauseIntervals } from "../utils/recordDu
 interface AppContextType {
   // Books
   books: Book[];
-  addBook: (book: Omit<Book, "id" | "createdAt">) => Promise<void>;
+  addBook: (book: Omit<Book, "id" | "createdAt">) => Promise<string | null>;
   updateBook: (id: string, book: Partial<Book>) => Promise<void>;
   deleteBook: (id: string) => Promise<void>;
   getBook: (id: string) => Book | undefined;
@@ -506,16 +506,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Book operations
   const addBook = useCallback(
     async (book: Omit<Book, "id" | "createdAt">) => {
-      if (!db || !uid) return;
+      if (!db || !uid) return null;
       const { memos: _memos, ...rest } = book as Omit<
         Book,
         "id" | "createdAt"
       > & { memos?: unknown };
-      await addDoc(collection(db, "users", uid, "books"), {
+      const docRef = await addDoc(collection(db, "users", uid, "books"), {
         ...stripUndefined(rest as unknown as Record<string, unknown>),
         createdAt: Timestamp.now(),
       });
       registerGuestCreation();
+      return docRef.id;
     },
     [db, registerGuestCreation, uid],
   );
