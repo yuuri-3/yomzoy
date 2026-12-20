@@ -1,3 +1,5 @@
+import { PhotoGrid, useAlbum } from "../components/Photos";
+import { writeAlbum } from "../repositories/photos";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -216,6 +218,7 @@ export function RecordSingleView({
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const album = useAlbum(editingRecordId);
   const [selectedBookId, setSelectedBookId] = useState<string>("");
   const [memo, setMemo] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
@@ -274,6 +277,7 @@ export function RecordSingleView({
 
   const resetAddForm = () => {
     const defaults = getDefaultAddRecordDateTimeValues();
+    album.clear();
     setEditingRecordId(null);
     setSelectedBookId("");
     setMemo("");
@@ -436,7 +440,11 @@ export function RecordSingleView({
           // 編集時は、タグを全て外した場合(空配列)も反映させるため常に送る
           tagIds,
         });
+        if (!album.failed)
+          await writeAlbum(album.uid, editingRecordId, album.photos);
       } else {
+        const id = album.photos.length ? crypto.randomUUID() : undefined;
+        if (id) await writeAlbum(album.uid, id, album.photos);
         const nextMemoMeta: Record<string, string> = {};
         if (normalizedSourceUrl) {
           nextMemoMeta.source_url = normalizedSourceUrl;
@@ -453,16 +461,19 @@ export function RecordSingleView({
             : undefined;
         const recordBookMemo =
           trimmedBookMemo && !selectedBookId ? trimmedBookMemo : undefined;
-        await addRecord({
-          duration,
-          memo: nextMemo,
-          startTime: start.toISOString(),
-          endTime: end.toISOString(),
-          ...(selectedBookId ? { bookId: selectedBookId } : {}),
-          ...(bookMemoId ? { bookMemoId } : {}),
-          ...(recordBookMemo ? { bookMemo: recordBookMemo } : {}),
-          ...(tagIds.length ? { tagIds } : {}),
-        });
+        await addRecord(
+          {
+            duration,
+            memo: nextMemo,
+            startTime: start.toISOString(),
+            endTime: end.toISOString(),
+            ...(selectedBookId ? { bookId: selectedBookId } : {}),
+            ...(bookMemoId ? { bookMemoId } : {}),
+            ...(recordBookMemo ? { bookMemo: recordBookMemo } : {}),
+            ...(tagIds.length ? { tagIds } : {}),
+          },
+          id,
+        );
       }
 
       resetAddForm();
@@ -496,10 +507,22 @@ export function RecordSingleView({
   }) => {
     // Firestore write acknowledgements can be delayed on poor networks.
     // Show the Undo toast immediately, and only show an error if the delete fails.
+    let undone = false;
+    const deleted = deleteRecord(record.id);
+    const cleanup = () => {
+      void deleted
+        .then(() => {
+          if (!undone) return writeAlbum(album.uid, record.id, []);
+        })
+        .catch(() => {});
+    };
     toast.success("記録を削除しました", {
+      onDismiss: cleanup,
+      onAutoClose: cleanup,
       action: {
         label: "Undo",
         onClick: () => {
+          undone = true;
           void restoreRecord(record).catch((err) => {
             console.error(err);
             toast.error("記録の復元に失敗しました");
@@ -521,7 +544,7 @@ export function RecordSingleView({
       });
     }
 
-    void deleteRecord(record.id).catch((err) => {
+    void deleted.catch((err) => {
       console.error(err);
       toast.error("記録の削除に失敗しました");
     });
@@ -796,7 +819,7 @@ export function RecordSingleView({
           void handleConfirmAdd();
         }}
         cancelDisabled={isSaving}
-        confirmDisabled={isSaving || durationSeconds <= 0}
+        confirmDisabled={isSaving || album.busy || durationSeconds <= 0}
       >
         <div className="flex flex-col gap-4">
           <FieldItem
@@ -916,6 +939,7 @@ export function RecordSingleView({
             }
           />
 
+          <PhotoGrid photos={album.photos} album={album} disabled={isSaving} />
           <FieldItem
             className="w-full"
             labelProps={{ text: "書籍に関するメモ", showOptionalLabel: true }}
@@ -1231,7 +1255,9 @@ export function RecordSingleView({
           void handleConfirmAdd();
         }}
         cancelButtonProps={{ disabled: isSaving }}
-        confirmButtonProps={{ disabled: isSaving || durationSeconds <= 0 }}
+        confirmButtonProps={{
+          disabled: isSaving || album.busy || durationSeconds <= 0,
+        }}
       >
         <div className="flex flex-col gap-4">
           <FieldItem
@@ -1351,6 +1377,7 @@ export function RecordSingleView({
             }
           />
 
+          <PhotoGrid photos={album.photos} album={album} disabled={isSaving} />
           <FieldItem
             className="w-full"
             labelProps={{ text: "書籍に関するメモ", showOptionalLabel: true }}

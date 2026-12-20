@@ -1,3 +1,5 @@
+import { PhotoGrid, useAlbum } from "../components/Photos";
+import { DRAFT } from "../repositories/photos";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { TimerSection } from "../components/TimerSection";
@@ -108,6 +110,7 @@ function getDefaultTimerInputs() {
 }
 
 export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
+  const album = useAlbum(DRAFT);
   const { books, tags, createTag } = useApp();
   const { user } = useAuth();
   const storageKey = useMemo(
@@ -162,6 +165,7 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
       <div className="reading">
         <div className="flex flex-col gap-[19px]">
           <TimerSection
+            album={album}
             memo={values.memo}
             selectedBookId={values.selectedBookId}
             bookMemo={values.bookMemo}
@@ -240,17 +244,20 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
                   <span className="ml-3 text-xs text-[#78899e]">任意</span>
                 )}
               </label>
-              <NeumorphicTextarea
-                className="recessed min-h-[72px] rounded-lg p-[14px] text-[15px] leading-5 placeholder:text-[#78899e]"
-                id="memo"
-                placeholder="例）10ページまで読んだ"
-                value={values.memo}
-                onChange={(e) =>
-                  setValues((prev) => ({ ...prev, memo: e.target.value }))
-                }
-                rows={2}
-                autoResize
-              />
+              <div className="recessed rounded-lg px-[14px] pt-[14px] pb-2 focus-within:ring-2 focus-within:ring-blue-300">
+                <NeumorphicTextarea
+                  className="min-h-10 resize-none border-none bg-transparent p-0 [box-shadow:none] focus-visible:ring-0 text-[15px] leading-5 placeholder:text-[#78899e]"
+                  id="memo"
+                  placeholder="例）10ページまで読んだ"
+                  value={values.memo}
+                  onChange={(e) =>
+                    setValues((prev) => ({ ...prev, memo: e.target.value }))
+                  }
+                  rows={2}
+                  autoResize
+                />{" "}
+                <PhotoGrid album={album} photos={album.photos} />
+              </div>
             </div>
             <div className="grid gap-[11px]">
               <label className="text-[15px] leading-5" htmlFor="bookMemo">

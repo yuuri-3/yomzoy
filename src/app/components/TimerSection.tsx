@@ -1,3 +1,5 @@
+import type { useAlbum } from "./Photos";
+import { writeAlbum } from "../repositories/photos";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { useTimer } from "../timer/TimerContext";
@@ -7,6 +9,7 @@ import { toast } from "sonner";
 import { computeElapsedSecondsFromTimerState } from "../utils/recordDuration";
 
 export type TimerSectionProps = {
+  album?: ReturnType<typeof useAlbum>;
   memo?: string;
   selectedBookId?: string;
   bookMemo?: string;
@@ -15,6 +18,7 @@ export type TimerSectionProps = {
 };
 
 export function TimerSection({
+  album,
   memo = "",
   selectedBookId = "",
   bookMemo = "",
@@ -103,6 +107,19 @@ export function TimerSection({
 
     // Unlock UI immediately after stopping, so the user can start the next
     // measurement even if the network save is slow.
+    const photos = album?.photos ?? [];
+    const recordId = photos.length ? crypto.randomUUID() : undefined;
+    if (album && recordId) {
+      try {
+        await writeAlbum(album.uid, recordId, photos, true);
+        album.clear();
+      } catch {
+        setIsStopping(false);
+        stopInFlightRef.current = false;
+        toast.error("写真の保存に失敗しました。空き容量をご確認ください");
+        return;
+      }
+    }
     resetTimer();
     measurementStartMsRef.current = null;
     pauseStartedMsRef.current = null;
@@ -111,8 +128,6 @@ export function TimerSection({
     setIsStopping(false);
 
     // Firestore write acknowledgements can be delayed on poor networks.
-    // Show success immediately, and only show an error if the write fails.
-    toast.success("計測結果を保存しました");
 
     const saveRecord = async () => {
       const trimmedBookMemo = bookMemoSnapshot.trim();
@@ -125,25 +140,30 @@ export function TimerSection({
           ? trimmedBookMemo
           : undefined;
 
-      await addRecord({
-        duration,
-        memo: memoSnapshot,
-        startTime,
-        endTime,
-        ...(pauseIntervalsSnapshot.length
-          ? { pauseIntervals: pauseIntervalsSnapshot }
-          : {}),
-        ...(selectedBookIdSnapshot ? { bookId: selectedBookIdSnapshot } : {}),
-        ...(bookMemoId ? { bookMemoId } : {}),
-        ...(recordBookMemo ? { bookMemo: recordBookMemo } : {}),
-        ...(tagIdsSnapshot.length ? { tagIds: tagIdsSnapshot } : {}),
-      });
+      await addRecord(
+        {
+          duration,
+          memo: memoSnapshot,
+          startTime,
+          endTime,
+          ...(pauseIntervalsSnapshot.length
+            ? { pauseIntervals: pauseIntervalsSnapshot }
+            : {}),
+          ...(selectedBookIdSnapshot ? { bookId: selectedBookIdSnapshot } : {}),
+          ...(bookMemoId ? { bookMemoId } : {}),
+          ...(recordBookMemo ? { bookMemo: recordBookMemo } : {}),
+          ...(tagIdsSnapshot.length ? { tagIds: tagIdsSnapshot } : {}),
+        },
+        recordId
+      );
     };
 
-    void saveRecord().catch((err) => {
-      console.error(err);
-      toast.error("計測結果の保存に失敗しました");
-    });
+    void saveRecord()
+      .then(() => toast.success("計測結果を保存しました"))
+      .catch((err) => {
+        console.error(err);
+        toast.error("計測結果の保存に失敗しました");
+      });
 
     stopInFlightRef.current = false;
   };
@@ -218,7 +238,7 @@ export function TimerSection({
             className="raised h-[58px] flex-[1.04] text-white"
             style={{ background: "#5b83a5" }}
             type="button"
-            disabled={isStopping}
+            disabled={isStopping || album?.busy}
             onClick={handleStop}
           >
             <Square size={20} />
