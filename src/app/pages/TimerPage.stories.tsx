@@ -73,15 +73,24 @@ export const AttachedPhotos: Story = {
     const file = new File([blob], "photo.png", { type: "image/png" });
     await userEvent.upload(picker, [file, file]);
     const remove = await canvas.findByLabelText("写真2を削除");
-    const preview = canvas.getAllByAltText("記録の写真")[0] as HTMLImageElement;
+    const preview = (
+      await canvas.findAllByAltText("記録の写真")
+    )[0] as HTMLImageElement;
     await waitFor(() => expect(preview.naturalWidth).toBe(1600));
     await userEvent.click(remove);
     await waitFor(() =>
       expect(canvas.queryByLabelText("写真2を削除")).toBeNull(),
     );
     await userEvent.click(canvas.getByLabelText("写真1を拡大"));
+    const page = within(canvasElement.ownerDocument.body);
+    const dialog = await page.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(canvas.getByLabelText("写真1を削除"));
+    const removeFirst = canvas.getByLabelText("写真1を削除");
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+      expect(getComputedStyle(removeFirst).pointerEvents).not.toBe("none");
+    });
+    await userEvent.click(removeFirst);
     await waitFor(() =>
       expect(canvas.queryByLabelText("写真1を削除")).toBeNull(),
     );
