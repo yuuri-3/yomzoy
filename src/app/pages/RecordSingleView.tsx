@@ -149,7 +149,6 @@ export function RecordSingleView({
     updateBookMemo,
     deleteBookMemo,
     restoreBookMemo,
-    getBook,
     getBookMemoById,
   } = useApp();
   const [searchQuery, setSearchQuery] = useState("");

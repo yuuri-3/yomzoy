@@ -116,7 +116,7 @@ export function RecordSearch({
                   ) : (
                     <article
                       key={h.key}
-                      className="rounded-xl p-[18px] bg-[#e0e5ec] shadow-[var(--shadow-neumorphism)] [overflow-wrap:anywhere]"
+                      className="rounded-[12px] p-[18px] bg-[#e0e5ec] shadow-[var(--shadow-neumorphism)] [overflow-wrap:anywhere]"
                     >
                       <span className="text-xs text-[#667c94]">
                         {h.text ? "書籍メモ" : "書籍"}　

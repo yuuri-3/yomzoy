@@ -41,7 +41,7 @@ export function ReadingCard({
       ? getBookMemoById(record.bookId, record.bookMemoId)?.text
       : undefined) ?? record.bookMemo;
   return (
-    <article className="grid grid-cols-1 gap-[14px] rounded-xl bg-[#e0e5ec] p-[18px] shadow-[var(--shadow-neumorphism)] [overflow-wrap:anywhere]">
+    <article className="grid grid-cols-1 gap-[14px] rounded-[12px] bg-[#e0e5ec] p-[18px] shadow-[var(--shadow-neumorphism)] [overflow-wrap:anywhere]">
       <div className="flex gap-[10px] -ml-3 -mr-[11px] -mt-[11px] min-h-[57px]">
         <div
           className="w-[46px] shrink-0 pt-2 text-center text-xs"
@@ -81,20 +81,20 @@ export function ReadingCard({
             align="end"
             side="top"
             sideOffset={8}
-            className="w-[169px] rounded-2xl bg-[#f2f6fa] border-0 p-[5px] shadow-lg"
+            className="w-[169px] rounded-[16px] bg-[#f2f6fa] border-0 p-[5px] shadow-lg"
           >
             <DropdownMenuItem
               className="h-[50px] gap-3 px-3 text-[15px] text-[#435e79]"
               onSelect={edit}
             >
-              <Pencil />
+              <Pencil className="size-[19px] text-current" />
               記録を編集
             </DropdownMenuItem>
             <DropdownMenuItem
               className="h-[50px] gap-3 px-3 text-[15px] text-[#ab5056] border-t border-[#d6dee7]"
               onSelect={remove}
             >
-              <Trash2 />
+              <Trash2 className="size-[19px] text-current" />
               記録を削除
             </DropdownMenuItem>
           </DropdownMenuContent>

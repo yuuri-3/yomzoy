@@ -204,8 +204,9 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
             >
               <NeumorphicSelectTrigger
                 id="book"
+                style={{ color: "#5a6372" }}
                 aria-label="本を選ぶ"
-                className="data-[size=default]:h-14 rounded-lg gap-3 [&>svg:last-child]:-rotate-90 [&>svg:last-child]:opacity-100 [&>svg:last-child]:text-[#5e84a6]"
+                className="data-[size=default]:h-14 rounded-[8px] gap-3 [&>svg:last-child]:-rotate-90 [&>svg:last-child]:opacity-100 [&>svg:last-child]:text-[#5e84a6]"
               >
                 <IconBook color="#5e84a6" size={5} />
                 <span className="flex-1 text-left truncate">
@@ -244,7 +245,7 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
                   <span className="ml-3 text-xs text-[#78899e]">任意</span>
                 )}
               </label>
-              <div className="recessed rounded-lg px-[14px] pt-[14px] pb-2 focus-within:ring-2 focus-within:ring-blue-300">
+              <div className="recessed rounded-[8px] px-[14px] pt-[14px] pb-2 focus-within:ring-2 focus-within:ring-blue-300">
                 <NeumorphicTextarea
                   className="min-h-10 resize-none border-none bg-transparent p-0 [box-shadow:none] focus-visible:ring-0 text-[15px] leading-5 placeholder:text-[#78899e]"
                   id="memo"
@@ -267,7 +268,7 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
                 )}
               </label>
               <NeumorphicTextarea
-                className="recessed min-h-[72px] rounded-lg p-[14px] text-[15px] leading-5 placeholder:text-[#78899e]"
+                className="recessed min-h-[72px] rounded-[8px] p-[14px] text-[15px] leading-5 placeholder:text-[#78899e]"
                 id="bookMemo"
                 placeholder="例）第2章に具体的な例が多い"
                 value={values.bookMemo}
