@@ -60,7 +60,7 @@ export function RecordSearch({
   return (
     <section data-record-search="" className="text-[#525f72]">
       <header className="flex h-[62px] items-center justify-between">
-        <h1 className="text-[21px] font-semibold">記録を検索</h1>
+        <h1 className="text-[21px]">記録を検索</h1>
         <button className="h-11 text-[15px] text-[#476f93]" onClick={close}>
           キャンセル
         </button>
