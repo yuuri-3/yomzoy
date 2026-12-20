@@ -255,8 +255,6 @@
   --link: #476f93;
   --dial-shadow: 8px 8px 18px #a3b1c666, -8px -8px 18px #ffffff99;
   --chart-shadow: inset 3px 3px 8px #8c9eb54d, inset -3px -3px 8px #ffffff99;
-  font-family: "Open Sans", "Noto Sans JP", sans-serif;
-  font-weight: 500;
   color: var(--foreground);
   max-width: 42rem;
   margin-inline: auto;
@@ -270,7 +268,9 @@
   border-radius: 12px;
   background: var(--background-solid);
   box-shadow: var(--shadow-neumorphism-sm);
-  font-weight: 500;
+}
+.reading .raised, .reading .chip {
+  font-weight: var(--font-weight-normal);
 }
 .reading .raised:active, .reading .recessed {
   background: var(--background-solid);
@@ -292,6 +292,7 @@
 }
 .reading .digits {
   font-family: "Sometype Mono", monospace;
+  font-weight: var(--font-weight-medium);
   color: var(--blue);
   line-height: 1.3;
 }

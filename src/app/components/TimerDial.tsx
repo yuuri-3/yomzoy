@@ -58,7 +58,7 @@ export function TimerDial({
         </div>
         {active && (
           <>
-            <div className="digits absolute top-[60.6%] w-full text-[22px] font-semibold">
+            <div className="digits absolute top-[60.6%] w-full text-[22px]">
               {ss}
             </div>
             {startedAt !== null && (
