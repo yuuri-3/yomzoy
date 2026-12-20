@@ -12,7 +12,7 @@ export default {
   },
   decorators: [
     (Story) => (
-      <div className="h-dvh w-full overflow-hidden">
+      <div className="min-h-dvh w-full">
         <Story />
       </div>
     ),

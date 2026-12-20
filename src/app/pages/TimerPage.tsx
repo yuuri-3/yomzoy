@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { TimerSection } from "../components/TimerSection";
-import { FieldItem } from "../components/FieldItem";
+import { IconBook } from "../components/icons/IconBook";
 import { NeumorphicSelectTrigger } from "../components/NeumorphicSelectTrigger";
 import { NeumorphicTextarea } from "../components/NeumorphicTextarea";
 import {
@@ -10,7 +10,6 @@ import {
   SelectItem,
   SelectNoneItem,
   SelectSeparator,
-  SelectValue,
   fromSelectValue,
   toSelectValue,
 } from "../components/ui/select";
@@ -44,7 +43,7 @@ function getTimerInputsStorageKey(uid: string | undefined) {
 }
 
 function loadPersistedTimerInputs(
-  storageKey: string,
+  storageKey: string
 ): PersistedTimerInputsV1 | null {
   if (typeof window === "undefined") return null;
 
@@ -60,7 +59,7 @@ function loadPersistedTimerInputs(
     const bookMemo = typeof parsed.bookMemo === "string" ? parsed.bookMemo : "";
     const tagIds = Array.isArray(parsed.tagIds)
       ? parsed.tagIds.filter(
-          (value): value is string => typeof value === "string",
+          (value): value is string => typeof value === "string"
         )
       : [];
 
@@ -78,7 +77,7 @@ function loadPersistedTimerInputs(
 
 function savePersistedTimerInputs(
   storageKey: string,
-  state: PersistedTimerInputsV1,
+  state: PersistedTimerInputsV1
 ) {
   if (typeof window === "undefined") return;
 
@@ -113,7 +112,7 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
   const { user } = useAuth();
   const storageKey = useMemo(
     () => getTimerInputsStorageKey(user?.uid),
-    [user?.uid],
+    [user?.uid]
   );
   const [values, setValues] = useState(getDefaultTimerInputs);
   const [isRegistBookDialogOpen, setIsRegistBookDialogOpen] = useState(false);
@@ -160,8 +159,8 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
 
   return (
     <div className="w-full">
-      <div className="max-w-2xl mx-auto px-6 pt-12 pb-32">
-        <div className="flex flex-col gap-5">
+      <div className="reading">
+        <div className="flex flex-col gap-[19px]">
           <TimerSection
             memo={values.memo}
             selectedBookId={values.selectedBookId}
@@ -185,61 +184,48 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
             </div>
           ) : null}
 
-          <div className="flex w-full flex-col gap-6">
-            <FieldItem
-              className="w-full"
-              labelProps={{ text: "記録メモ" }}
-              instance={
-                <NeumorphicTextarea
-                  id="memo"
-                  placeholder="例）P.10まで読んだ"
-                  value={values.memo}
-                  onChange={(e) =>
-                    setValues((prev) => ({ ...prev, memo: e.target.value }))
-                  }
-                  rows={2}
-                  autoResize
-                />
-              }
-            />
-
-            <FieldItem
-              className="w-full"
-              labelProps={{ text: "書籍" }}
-              instance={
-                <Select
-                  value={toSelectValue(values.selectedBookId)}
-                  onValueChange={(next) => {
-                    if (next === CREATE_BOOK_SELECT_VALUE) {
-                      setIsRegistBookDialogOpen(true);
-                      return;
-                    }
-                    setValues((prev) => ({
-                      ...prev,
-                      selectedBookId: fromSelectValue(next),
-                    }));
-                  }}
-                >
-                  <NeumorphicSelectTrigger id="book">
-                    <SelectValue placeholder="選択なし" />
-                  </NeumorphicSelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={CREATE_BOOK_SELECT_VALUE}>
-                      <IconAdd size={4} />
-                      書籍を新規追加
-                    </SelectItem>
-                    <SelectSeparator />
-                    <SelectNoneItem />
-                    {books.map((book) => (
-                      <SelectItem key={book.id} value={book.id}>
-                        {book.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              }
-            />
-
+          <div className="grid min-w-0 grid-cols-1 gap-[22px]">
+            <Select
+              value={toSelectValue(values.selectedBookId)}
+              onValueChange={(next) => {
+                if (next === CREATE_BOOK_SELECT_VALUE) {
+                  setIsRegistBookDialogOpen(true);
+                  return;
+                }
+                setValues((prev) => ({
+                  ...prev,
+                  selectedBookId: fromSelectValue(next),
+                }));
+              }}
+            >
+              <NeumorphicSelectTrigger
+                id="book"
+                aria-label="本を選ぶ"
+                className="data-[size=default]:h-14 rounded-lg gap-3 [&>svg:last-child]:-rotate-90 [&>svg:last-child]:opacity-100 [&>svg:last-child]:text-[#5e84a6]"
+              >
+                <IconBook color="#5e84a6" size={5} />
+                <span className="flex-1 text-left truncate">
+                  {books.find((b) => b.id === values.selectedBookId)?.title ||
+                    "本を選ぶ"}
+                </span>
+                {!values.selectedBookId && (
+                  <span className="text-xs text-[#78899e]">任意</span>
+                )}
+              </NeumorphicSelectTrigger>
+              <SelectContent>
+                <SelectItem value={CREATE_BOOK_SELECT_VALUE}>
+                  <IconAdd size={4} />
+                  書籍を新規追加
+                </SelectItem>
+                <SelectSeparator />
+                <SelectNoneItem />
+                {books.map((book) => (
+                  <SelectItem key={book.id} value={book.id}>
+                    {book.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <RegistBookDialog
               open={isRegistBookDialogOpen}
               onOpenChange={setIsRegistBookDialogOpen}
@@ -247,45 +233,60 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
                 setValues((prev) => ({ ...prev, selectedBookId: bookId }))
               }
             />
-
-            <FieldItem
-              className="w-full"
-              labelProps={{ text: "書籍に関するメモ" }}
-              instance={
-                <NeumorphicTextarea
-                  id="bookMemo"
-                  placeholder="例）第2章に具体的な例が多い"
-                  value={values.bookMemo}
-                  onChange={(e) =>
-                    setValues((prev) => ({
-                      ...prev,
-                      bookMemo: e.target.value,
-                    }))
-                  }
-                  rows={2}
-                  autoResize
-                />
-              }
-            />
-
-            <FieldItem
-              className="w-full"
-              labelProps={{ text: "タグ" }}
-              instance={
-                <TagMultiSelectInput
-                  id="tags"
-                  value={values.tagIds}
-                  onChange={(tagIds) =>
-                    setValues((prev) => ({ ...prev, tagIds }))
-                  }
-                  options={tagOptions}
-                  onCreateOption={async (text) => {
-                    return await createTag({ text });
-                  }}
-                  placeholder="タグを選択もしくは追加してください"
-                />
-              }
-            />
+            <div className="grid gap-[11px]">
+              <label className="text-[15px] leading-5" htmlFor="memo">
+                記録メモ
+                {!values.memo && (
+                  <span className="ml-3 text-xs text-[#78899e]">任意</span>
+                )}
+              </label>
+              <NeumorphicTextarea
+                className="recessed min-h-[72px] rounded-lg p-[14px] text-[15px] leading-5 placeholder:text-[#78899e]"
+                id="memo"
+                placeholder="例）10ページまで読んだ"
+                value={values.memo}
+                onChange={(e) =>
+                  setValues((prev) => ({ ...prev, memo: e.target.value }))
+                }
+                rows={2}
+                autoResize
+              />
+            </div>
+            <div className="grid gap-[11px]">
+              <label className="text-[15px] leading-5" htmlFor="bookMemo">
+                書籍メモ
+                {!values.bookMemo && (
+                  <span className="ml-3 text-xs text-[#78899e]">任意</span>
+                )}
+              </label>
+              <NeumorphicTextarea
+                className="recessed min-h-[72px] rounded-lg p-[14px] text-[15px] leading-5 placeholder:text-[#78899e]"
+                id="bookMemo"
+                placeholder="例）第2章に具体的な例が多い"
+                value={values.bookMemo}
+                onChange={(e) =>
+                  setValues((prev) => ({ ...prev, bookMemo: e.target.value }))
+                }
+                rows={2}
+                autoResize
+              />
+            </div>
+            <div className="grid gap-3 text-[15px]">
+              タグ
+              <TagMultiSelectInput
+                compact
+                id="tags"
+                value={values.tagIds}
+                onChange={(tagIds) =>
+                  setValues((prev) => ({ ...prev, tagIds }))
+                }
+                options={tagOptions}
+                onCreateOption={async (text) => {
+                  return await createTag({ text });
+                }}
+                placeholder="タグを選択もしくは追加してください"
+              />
+            </div>{" "}
           </div>
         </div>
       </div>

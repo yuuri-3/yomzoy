@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { useTimer } from "../timer/TimerContext";
-import { PrimaryButton } from "./PrimaryButton";
-import { IconStart } from "./icons/IconStart";
-import { IconPause } from "./icons/IconPause";
-import { IconStop } from "./icons/IconStop";
-import {
-  formatDateTimeWithSeconds,
-  formatDurationHmsParts,
-} from "../utils/format";
-import { AnimatePresence, motion } from "motion/react";
+import { TimerDial } from "./TimerDial";
+import { Play, Pause, Square } from "lucide-react";
 import { toast } from "sonner";
 import { computeElapsedSecondsFromTimerState } from "../utils/recordDuration";
 
@@ -76,15 +69,6 @@ export function TimerSection({
     measurementStartMsRef.current = Date.now() - timerState.elapsedTime * 1000;
   }, [timerState.elapsedTime, timerState.isRunning]);
 
-  const getStartTimeText = () => {
-    if (timerState.elapsedTime <= 0) return "";
-    const startMs = measurementStartMsRef.current;
-    if (startMs == null) return "";
-    return `${formatDateTimeWithSeconds(
-      new Date(startMs).toISOString(),
-    )}から計測開始`;
-  };
-
   const handleStop = async () => {
     if (stopInFlightRef.current) return;
     const now = new Date();
@@ -106,7 +90,8 @@ export function TimerSection({
     const selectedBookIdSnapshot = selectedBookId;
     const bookMemoSnapshot = bookMemo;
     const tagIdsSnapshot = tagIds;
-    const startMs = measurementStartMsRef.current ?? now.getTime() - duration * 1000;
+    const startMs =
+      measurementStartMsRef.current ?? now.getTime() - duration * 1000;
     const pauseIntervalsSnapshot = pauseIntervalsMsRef.current
       .filter((i) => i.endMs > i.startMs)
       .map((i) => ({
@@ -168,7 +153,8 @@ export function TimerSection({
     setIsStarting(true);
     startTimeoutRef.current = window.setTimeout(() => {
       const nowMs = Date.now();
-      const isNewRun = timerState.elapsedTime <= 0 && timerState.pausedTime <= 0;
+      const isNewRun =
+        timerState.elapsedTime <= 0 && timerState.pausedTime <= 0;
       if (isNewRun) {
         measurementStartMsRef.current = nowMs;
         pauseIntervalsMsRef.current = [];
@@ -178,7 +164,10 @@ export function TimerSection({
         measurementStartMsRef.current = nowMs - timerState.elapsedTime * 1000;
       }
 
-      if (pauseStartedMsRef.current != null && nowMs > pauseStartedMsRef.current) {
+      if (
+        pauseStartedMsRef.current != null &&
+        nowMs > pauseStartedMsRef.current
+      ) {
         pauseIntervalsMsRef.current = [
           ...pauseIntervalsMsRef.current,
           { startMs: pauseStartedMsRef.current, endMs: nowMs },
@@ -199,133 +188,44 @@ export function TimerSection({
   };
 
   const isRunningUi = timerState.isRunning || isStopping;
-  const showDetailedTimer = isRunningUi || timerState.elapsedTime > 0;
-
   return (
-    <div
-      className={`mx-auto w-full max-w-[345px] p-6 flex flex-col items-center ${
-        showDetailedTimer ? "gap-[28px]" : "gap-[40px]"
-      }`}
-    >
-      {showDetailedTimer ? (
-        <div className="flex flex-col items-center gap-4">
-          {(() => {
-            const { hhmm, ss } = formatDurationHmsParts(timerState.elapsedTime);
-
-            return (
-              <div className="flex flex-col items-center gap-1 tabular-nums font-['Sometype_Mono'] font-medium leading-none text-[#5e84a6]">
-                <p className="text-[80px]">{hhmm}</p>
-                <p className="text-[32px]">{ss}</p>
-              </div>
-            );
-          })()}
-
-          <div className="flex h-5 items-center justify-center">
-            <p className="text-center text-[14px] leading-5 text-muted-foreground tracking-[-0.1504px]">
-              {getStartTimeText()}
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center">
-          {(() => {
-            const { hhmm } = formatDurationHmsParts(timerState.elapsedTime);
-            return (
-              <p className="tabular-nums font-['Sometype_Mono'] font-medium leading-none text-[80px] text-[#5e84a6]">
-                {hhmm}
-              </p>
-            );
-          })()}
-        </div>
-      )}
-
-      <div className="relative flex w-full justify-center">
-        <AnimatePresence mode="wait">
-          {!isRunningUi ? (
-            <motion.div
-              key="start-button"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.12 } }}
-              className="w-full"
-            >
-              <PrimaryButton
-                onClick={handleStart}
-                disabled={isStarting}
-                className="w-full overflow-hidden"
-                icon={
-                  <motion.span
-                    className="flex items-center"
-                    animate={{ opacity: isStarting ? 0 : 1 }}
-                    transition={{ duration: 0.1 }}
-                  >
-                    <IconStart size={4} />
-                  </motion.span>
-                }
-              >
-                <motion.span
-                  className="flex items-center"
-                  animate={{ opacity: isStarting ? 0 : 1 }}
-                  transition={{ duration: 0.1 }}
-                >
-                  {timerState.elapsedTime > 0 ? "計測再開" : "計測開始"}
-                </motion.span>
-              </PrimaryButton>
-            </motion.div>
+    <section className="reading-timer pt-[30px]">
+      <TimerDial
+        elapsed={timerState.elapsedTime}
+        running={isRunningUi}
+        startedAt={measurementStartMsRef.current}
+      />
+      <div className="flex gap-3 text-[17px]">
+        <button
+          className="raised h-[58px] flex-1"
+          type="button"
+          disabled={isStarting || isStopping}
+          onClick={isRunningUi ? handlePause : handleStart}
+        >
+          {isRunningUi ? (
+            <Pause size={22} color="var(--blue)" />
           ) : (
-            <motion.div
-              key="control-buttons"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.2, delay: 0.05 }}
-              className="flex w-full gap-6"
-            >
-              <motion.div
-                initial={{ x: "100%", opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 200,
-                  damping: 20,
-                  delay: 0.05,
-                }}
-                className="flex-1"
-              >
-                <PrimaryButton
-                  onClick={handlePause}
-                  disabled={isStopping}
-                  className="w-full"
-                  icon={<IconPause size={4} />}
-                >
-                  一時停止
-                </PrimaryButton>
-              </motion.div>
-              <motion.div
-                initial={{ x: "-100%", opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 200,
-                  damping: 20,
-                  delay: 0.05,
-                }}
-                className="flex-1"
-              >
-                <PrimaryButton
-                  onClick={() => {
-                    void handleStop();
-                  }}
-                  disabled={isStopping}
-                  className="w-full"
-                  icon={<IconStop size={4} />}
-                >
-                  計測終了
-                </PrimaryButton>
-              </motion.div>
-            </motion.div>
+            <Play size={22} color="var(--blue)" />
           )}
-        </AnimatePresence>
+          {isRunningUi
+            ? "一時停止"
+            : timerState.elapsedTime > 0
+            ? "計測再開"
+            : "計測開始"}
+        </button>
+        {isRunningUi && (
+          <button
+            className="raised h-[58px] flex-[1.04] text-white"
+            style={{ background: "#5b83a5" }}
+            type="button"
+            disabled={isStopping}
+            onClick={handleStop}
+          >
+            <Square size={20} />
+            計測終了
+          </button>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
