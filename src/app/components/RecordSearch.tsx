@@ -61,7 +61,7 @@ export function RecordSearch({
     <section data-record-search="" className="text-[#525f72]">
       <header className="flex h-[62px] items-center justify-between">
         <h1 className="text-[21px]">記録を検索</h1>
-        <button className="h-11 text-[15px] text-[#476f93]" onClick={close}>
+        <button className="h-11 text-[15px] font-normal text-[#476f93]" onClick={close}>
           キャンセル
         </button>
       </header>
@@ -84,7 +84,7 @@ export function RecordSearch({
           enterKeyHint="search"
           aria-label="検索語"
           placeholder="本のタイトル、メモ、タグ"
-          className="min-w-0 flex-1 text-[15px] outline-none placeholder:text-[#78899e]"
+          className="min-w-0 flex-1 text-base outline-none placeholder:text-[#78899e]"
         />
         {draft && (
           <button
@@ -108,7 +108,7 @@ export function RecordSearch({
           )}
           {Array.from(results.groups, ([month, hits]) => (
             <div key={month}>
-              <h3 className="mt-5 mb-4 text-sm text-[#476f93]">{month}</h3>
+              <h3 className="mt-5 mb-4 text-sm font-normal text-[#476f93]">{month}</h3>
               <div className="grid grid-cols-1 gap-[22px]">
                 {hits.map((h) =>
                   "record" in h ? (
@@ -164,7 +164,7 @@ export function RecordSearch({
                   className="flex items-center border-b border-[#ced8e1]"
                 >
                   <button
-                    className="flex flex-1 min-h-[49px] items-center gap-3 text-left [overflow-wrap:anywhere]"
+                    className="flex flex-1 min-h-[49px] items-center gap-3 text-left text-[15px] font-normal [overflow-wrap:anywhere]"
                     onClick={() => search(h)}
                   >
                     <History className="shrink-0" color="#78899e" size={18} />

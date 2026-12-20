@@ -226,7 +226,7 @@ export function TimerSection({
       />
       <div className="flex gap-3 text-[17px]">
         <button
-          className="raised text-[17px] h-[58px] flex-1"
+          className={`raised text-[17px] h-[58px] flex-1 ${isRunningUi || timerState.elapsedTime > 0 ? "font-medium" : "font-normal"}`}
           type="button"
           disabled={isStarting || isStopping}
           onClick={isRunningUi ? handlePause : handleStart}
@@ -244,7 +244,7 @@ export function TimerSection({
         </button>
         {isRunningUi && (
           <button
-            className="raised text-[17px] h-[58px] flex-[1.04] text-white"
+            className="raised text-[17px] font-medium h-[58px] flex-[1.04] text-white"
             style={{ background: "#5b83a5" }}
             type="button"
             disabled={isStopping || album?.busy}

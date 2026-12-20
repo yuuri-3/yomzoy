@@ -503,7 +503,7 @@ export function RecordSingleView({
   const addRecordButton = (
     <button
       type="button"
-      className="raised h-10 px-[14px] text-sm"
+      className="raised font-normal h-10 px-[14px] text-sm"
       onClick={handleOpenAddDialog}
     >
       <Plus size={18} color="#5e84a6" />
