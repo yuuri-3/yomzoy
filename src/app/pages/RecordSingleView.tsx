@@ -1,15 +1,16 @@
+import { RecordSearch } from "../components/RecordSearch";
+import { ReadingWeek } from "../components/ReadingWeek";
+import { ReadingCard } from "../components/ReadingCard";
+import { Feather, Search, Plus } from "../components/ui/reading-icons";
+import { PhotoGrid, useAlbum } from "../components/Photos";
+import { writeAlbum } from "../repositories/photos";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { useApp } from "../context/AppContext";
 import { formatDurationHms } from "../utils/format";
 import { getTotalPauseSeconds } from "../utils/recordDuration";
-import { Header } from "../components/Header";
-import { IconRecord } from "../components/icons/IconRecord";
-import { ListCard } from "../components/ListCard";
-import { ListEmptyView } from "../components/ListEmptyView";
 import { PrimaryButton } from "../components/PrimaryButton";
-import { IconAdd } from "../components/icons/IconAdd";
 import { Dialog } from "../components/Dialog";
 import { FieldItem } from "../components/FieldItem";
 import { NeumorphicInput } from "../components/NeumorphicInput";
@@ -26,67 +27,10 @@ import {
 import { useIsMobile } from "../components/ui/use-mobile";
 import { TagMultiSelectInput } from "../components/TagMultiSelectInput";
 import { NeumorphicSelectTrigger } from "../components/NeumorphicSelectTrigger";
-import type { Book, BookMemo, ReadingRecord } from "../types";
-import { Tag } from "../components/Tag";
-import { useElementScrollRestoration } from "../utils/useElementScrollRestoration";
+import type { BookMemo, ReadingRecord } from "../types";
 import { DialogFormPattern } from "../components/DialogFormPattern";
-import { IconClock } from "../components/icons/IconClock";
 import { DeleteConfirmDialog } from "../components/DeleteConfirmDialog";
 import { parseRecordMemo, serializeRecordMemo } from "../utils/recordMemoMeta";
-
-type RecordsSegment = "all" | "reading" | "book";
-
-type SearchItem =
-  | {
-      kind: "record";
-      key: string;
-      timestamp: string;
-      record: ReadingRecord;
-      matchedMemo: boolean;
-      matchedTags: boolean;
-    }
-  | {
-      kind: "bookMemo";
-      key: string;
-      timestamp: string;
-      book: Book;
-      memo: BookMemo;
-    };
-
-function toDayKey(date: Date) {
-  const pad2 = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(
-    date.getDate(),
-  )}`;
-}
-
-function highlightText(text: string, query: string): ReactNode {
-  const q = query.trim();
-  if (!text || !q) return text;
-
-  const lowerText = text.toLowerCase();
-  const lowerQuery = q.toLowerCase();
-  const parts: Array<ReactNode> = [];
-  let start = 0;
-  while (start < text.length) {
-    const idx = lowerText.indexOf(lowerQuery, start);
-    if (idx === -1) break;
-    if (idx > start) parts.push(text.slice(start, idx));
-    parts.push(
-      <mark
-        key={`${idx}-${q}`}
-        className="bg-[var(--search-highlight)] text-[var(--search-highlight-foreground)] rounded-[2px] px-0.5"
-      >
-        {text.slice(idx, idx + q.length)}
-      </mark>,
-    );
-    start = idx + q.length;
-  }
-
-  if (parts.length === 0) return text;
-  if (start < text.length) parts.push(text.slice(start));
-  return <>{parts}</>;
-}
 
 function toLocalDateTimeInputValue(date: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -205,17 +149,12 @@ export function RecordSingleView({
     updateBookMemo,
     deleteBookMemo,
     restoreBookMemo,
-    getBook,
     getBookMemoById,
   } = useApp();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSegment, setSelectedSegment] = useState<RecordsSegment>("all");
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const isSearchActive = normalizedQuery.length > 0;
-
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const album = useAlbum(editingRecordId);
   const [selectedBookId, setSelectedBookId] = useState<string>("");
   const [memo, setMemo] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
@@ -239,23 +178,13 @@ export function RecordSingleView({
   const [saveError, setSaveError] = useState<string | null>(null);
   const isMobile = useIsMobile();
 
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  useElementScrollRestoration(scrollContainerRef, "records");
+  const scrollBeforeSearch = useRef(0);
 
   const tagOptions = useMemo(() => {
     return [...allTags]
       .sort((a, b) => a.text.localeCompare(b.text, "ja"))
       .map((t) => ({ id: t.id, text: t.text }));
   }, [allTags]);
-
-  const tagsById = useMemo(() => {
-    return new Map(allTags.map((t) => [t.id, t] as const));
-  }, [allTags]);
-
-  const getRecordTagItems = (record: ReadingRecord) => {
-    const ids = record.tagIds ?? [];
-    return ids.map((id) => ({ key: id, text: tagsById.get(id)?.text ?? id }));
-  };
 
   const durationSeconds = useMemo(() => {
     const start = startAt ? new Date(startAt) : null;
@@ -274,6 +203,7 @@ export function RecordSingleView({
 
   const resetAddForm = () => {
     const defaults = getDefaultAddRecordDateTimeValues();
+    album.clear();
     setEditingRecordId(null);
     setSelectedBookId("");
     setMemo("");
@@ -436,7 +366,11 @@ export function RecordSingleView({
           // 編集時は、タグを全て外した場合(空配列)も反映させるため常に送る
           tagIds,
         });
+        if (!album.failed)
+          await writeAlbum(album.uid, editingRecordId, album.photos);
       } else {
+        const id = album.photos.length ? crypto.randomUUID() : undefined;
+        if (id) await writeAlbum(album.uid, id, album.photos);
         const nextMemoMeta: Record<string, string> = {};
         if (normalizedSourceUrl) {
           nextMemoMeta.source_url = normalizedSourceUrl;
@@ -453,16 +387,19 @@ export function RecordSingleView({
             : undefined;
         const recordBookMemo =
           trimmedBookMemo && !selectedBookId ? trimmedBookMemo : undefined;
-        await addRecord({
-          duration,
-          memo: nextMemo,
-          startTime: start.toISOString(),
-          endTime: end.toISOString(),
-          ...(selectedBookId ? { bookId: selectedBookId } : {}),
-          ...(bookMemoId ? { bookMemoId } : {}),
-          ...(recordBookMemo ? { bookMemo: recordBookMemo } : {}),
-          ...(tagIds.length ? { tagIds } : {}),
-        });
+        await addRecord(
+          {
+            duration,
+            memo: nextMemo,
+            startTime: start.toISOString(),
+            endTime: end.toISOString(),
+            ...(selectedBookId ? { bookId: selectedBookId } : {}),
+            ...(bookMemoId ? { bookMemoId } : {}),
+            ...(recordBookMemo ? { bookMemo: recordBookMemo } : {}),
+            ...(tagIds.length ? { tagIds } : {}),
+          },
+          id,
+        );
       }
 
       resetAddForm();
@@ -496,10 +433,22 @@ export function RecordSingleView({
   }) => {
     // Firestore write acknowledgements can be delayed on poor networks.
     // Show the Undo toast immediately, and only show an error if the delete fails.
+    let undone = false;
+    const deleted = deleteRecord(record.id);
+    const cleanup = () => {
+      void deleted
+        .then(() => {
+          if (!undone) return writeAlbum(album.uid, record.id, []);
+        })
+        .catch(() => {});
+    };
     toast.success("記録を削除しました", {
+      onDismiss: cleanup,
+      onAutoClose: cleanup,
       action: {
         label: "Undo",
         onClick: () => {
+          undone = true;
           void restoreRecord(record).catch((err) => {
             console.error(err);
             toast.error("記録の復元に失敗しました");
@@ -521,7 +470,7 @@ export function RecordSingleView({
       });
     }
 
-    void deleteRecord(record.id).catch((err) => {
+    void deleted.catch((err) => {
       console.error(err);
       toast.error("記録の削除に失敗しました");
     });
@@ -548,234 +497,29 @@ export function RecordSingleView({
     deleteRecordWithUndo({ record: deletedRecord });
   };
 
-  const handleSearchQueryChange = (value: string) => {
-    setSearchQuery(value);
-    if (!value.trim()) {
-      setSelectedSegment("all");
-    }
-  };
-
-  const recordSearchItems = useMemo(() => {
-    if (!isSearchActive) return [] as SearchItem[];
-
-    return records
-      .map((record) => {
-        const memoText = parseRecordMemo(record.memo ?? "").body.toLowerCase();
-        const tagTexts = getRecordTagItems(record).map((t) => t.text);
-        const matchedMemo = memoText.includes(normalizedQuery);
-        const matchedTags = tagTexts.some((t) =>
-          t.trim().toLowerCase().includes(normalizedQuery),
-        );
-
-        if (!matchedMemo && !matchedTags) return null;
-
-        return {
-          kind: "record" as const,
-          key: `record:${record.id}`,
-          timestamp: record.startTime,
-          record,
-          matchedMemo,
-          matchedTags,
-        };
-      })
-      .filter(Boolean) as SearchItem[];
-  }, [records, isSearchActive, normalizedQuery, tagsById]);
-
-  const bookMemoSearchItems = useMemo(() => {
-    if (!isSearchActive) return [] as SearchItem[];
-
-    const items: SearchItem[] = [];
-    for (const book of books) {
-      for (const memo of book.memos ?? []) {
-        if ((memo.text ?? "").toLowerCase().includes(normalizedQuery)) {
-          items.push({
-            kind: "bookMemo",
-            key: `bookMemo:${book.id}:${memo.id}`,
-            timestamp: memo.createdAt,
-            book,
-            memo,
-          });
-        }
-      }
-    }
-    return items;
-  }, [books, isSearchActive, normalizedQuery]);
-
-  const segmentedControlItems = useMemo(() => {
-    if (!isSearchActive) return undefined;
-
-    const recordCount = recordSearchItems.length;
-    const bookCount = bookMemoSearchItems.length;
-    const allCount = recordCount + bookCount;
-
-    return [
-      { value: "all", text: "すべて", amount: allCount },
-      { value: "reading", text: "記録メモ", amount: recordCount },
-      { value: "book", text: "書籍メモ", amount: bookCount },
-    ];
-  }, [bookMemoSearchItems, isSearchActive, recordSearchItems]);
-
-  const groupedRecords = useMemo(() => {
-    const groups = new Map<
-      string,
-      { date: Date; dateLabel: string; totalSeconds: number; ids: string[] }
-    >();
-
-    for (const h of records) {
-      const start = new Date(h.startTime);
-      if (Number.isNaN(start.getTime())) continue;
-
-      const key = toDayKey(start);
-      const date = new Date(
-        start.getFullYear(),
-        start.getMonth(),
-        start.getDate(),
-      );
-      const dateLabel = new Intl.DateTimeFormat("ja-JP", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(date);
-
-      const existing = groups.get(key);
-      if (existing) {
-        existing.totalSeconds += h.duration;
-        existing.ids.push(h.id);
-      } else {
-        groups.set(key, {
-          date,
-          dateLabel,
-          totalSeconds: h.duration,
-          ids: [h.id],
-        });
-      }
-    }
-
-    const itemsById = new Map(records.map((h) => [h.id, h] as const));
-
-    return Array.from(groups.values())
-      .sort((a, b) => b.date.getTime() - a.date.getTime())
-      .map((g) => {
-        const items = g.ids
-          .map((id) => itemsById.get(id))
-          .filter(Boolean)
-          .sort(
-            (a, b) =>
-              new Date(b!.startTime).getTime() -
-              new Date(a!.startTime).getTime(),
-          ) as ReadingRecord[];
-        return { ...g, items };
-      });
-  }, [records]);
-
-  const monthlyTotalSeconds = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-
-    return records.reduce((sum, r) => {
-      const start = new Date(r.startTime);
-      if (Number.isNaN(start.getTime())) return sum;
-      if (start.getFullYear() !== y || start.getMonth() !== m) return sum;
-      return sum + r.duration;
-    }, 0);
-  }, [records]);
-
-  const filteredMonthlyTotalSeconds = useMemo(() => {
-    if (!isSearchActive) return monthlyTotalSeconds;
-
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth();
-
-    return recordSearchItems.reduce((sum, item) => {
-      if (item.kind !== "record") return sum;
-      const start = new Date(item.record.startTime);
-      if (Number.isNaN(start.getTime())) return sum;
-      if (start.getFullYear() !== y || start.getMonth() !== m) return sum;
-      return sum + item.record.duration;
-    }, 0);
-  }, [isSearchActive, monthlyTotalSeconds, recordSearchItems]);
-
-  const displayedMonthlyTotalSeconds = isSearchActive
-    ? filteredMonthlyTotalSeconds
-    : monthlyTotalSeconds;
-
-  const groupedSearchItems = useMemo(() => {
-    if (!isSearchActive)
-      return [] as Array<{
-        date: Date;
-        dateLabel: string;
-        totalSeconds: number;
-        items: SearchItem[];
-      }>;
-
-    const baseItems =
-      selectedSegment === "reading"
-        ? recordSearchItems
-        : selectedSegment === "book"
-        ? bookMemoSearchItems
-        : [...recordSearchItems, ...bookMemoSearchItems];
-
-    const groups = new Map<
-      string,
-      {
-        date: Date;
-        dateLabel: string;
-        totalSeconds: number;
-        items: SearchItem[];
-      }
-    >();
-
-    for (const item of baseItems) {
-      const t = new Date(item.timestamp);
-      if (Number.isNaN(t.getTime())) continue;
-      const key = toDayKey(t);
-      const date = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-      const dateLabel = new Intl.DateTimeFormat("ja-JP", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(date);
-
-      const existing = groups.get(key);
-      if (existing) {
-        existing.items.push(item);
-        if (item.kind === "record") {
-          existing.totalSeconds += item.record.duration;
-        }
-      } else {
-        groups.set(key, {
-          date,
-          dateLabel,
-          totalSeconds: item.kind === "record" ? item.record.duration : 0,
-          items: [item],
-        });
-      }
-    }
-
-    return Array.from(groups.values())
-      .sort((a, b) => b.date.getTime() - a.date.getTime())
-      .map((g) => ({
-        ...g,
-        items: g.items.sort(
-          (a, b) =>
-            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-        ),
-      }));
-  }, [bookMemoSearchItems, isSearchActive, recordSearchItems, selectedSegment]);
-
+  const [week, setWeek] = useState(0);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const addRecordButton = (
-    <PrimaryButton
-      className="px-3 py-2 text-sm"
-      icon={<IconAdd size={4} />}
+    <button
       type="button"
+      className="raised h-10 px-[14px] text-sm"
       onClick={handleOpenAddDialog}
     >
+      <Plus size={18} color="#5e84a6" />
       記録を追加
-    </PrimaryButton>
+    </button>
   );
-
+  const card = (record: ReadingRecord) => (
+    <ReadingCard
+      key={record.id}
+      record={record}
+      open={menu === record.id}
+      setOpen={(open) => setMenu(open ? record.id : null)}
+      edit={() => handleOpenEditDialog(record.id)}
+      remove={() => void handleDelete(record.id)}
+    />
+  );
   const isAddScreenOpen = isMobile ? subPage === "add" : isAddDialogOpen;
   const showEditTimeSummary = editingRecordId !== null;
 
@@ -796,7 +540,7 @@ export function RecordSingleView({
           void handleConfirmAdd();
         }}
         cancelDisabled={isSaving}
-        confirmDisabled={isSaving || durationSeconds <= 0}
+        confirmDisabled={isSaving || album.busy || durationSeconds <= 0}
       >
         <div className="flex flex-col gap-4">
           <FieldItem
@@ -916,6 +660,7 @@ export function RecordSingleView({
             }
           />
 
+          <PhotoGrid photos={album.photos} album={album} disabled={isSaving} />
           <FieldItem
             className="w-full"
             labelProps={{ text: "書籍に関するメモ", showOptionalLabel: true }}
@@ -964,249 +709,51 @@ export function RecordSingleView({
   return (
     <>
       <div className="w-full">
-        <div ref={scrollContainerRef} className="max-w-2xl mx-auto">
-          <Header
-            pageTitle="記録"
-            icon={<IconRecord size={7} color="var(--muted-foreground)" />}
-            action={addRecordButton}
-            searchQuery={searchQuery}
-            onSearchQueryChange={handleSearchQueryChange}
-            searchPlaceholder="キーワードで検索"
-            showSegmentedControl={isSearchActive}
-            segmentedControlValue={selectedSegment}
-            onSegmentedControlValueChange={(value) =>
-              setSelectedSegment(value as RecordsSegment)
-            }
-            {...(segmentedControlItems ? { segmentedControlItems } : {})}
-          />
-
-          <div className="px-6 pt-2 pb-28">
-            <div className="pb-6">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <IconClock size={4} />
-                <p className="text-sm">今月の合計時間</p>
-              </div>
-              <p className="mt-1 text-[28px] leading-8 font-medium tabular-nums text-foreground">
-                {formatDurationHms(displayedMonthlyTotalSeconds)}
-              </p>
-            </div>
-
-            {!isSearchActive && records.length === 0 ? (
-              <div className="min-h-full flex items-start justify-center">
-                <ListEmptyView
-                  icon={
-                    <IconRecord size={12} color="var(--muted-foreground)" />
-                  }
-                  message="記録登録されていません"
-                  submessage={
-                    <>
-                      <p className="mb-0">手動で追加するか</p>
-                      <p>計測画面で計測すると表示されます</p>
-                    </>
-                  }
-                  action={addRecordButton}
-                />
-              </div>
-            ) : isSearchActive && groupedSearchItems.length === 0 ? (
-              <div className="min-h-full flex flex-col items-center justify-center py-12 text-center">
-                <p className="text-muted-foreground">
-                  該当する項目が見つかりません
-                </p>
-              </div>
-            ) : !isSearchActive &&
-              records.length > 0 &&
-              groupedRecords.length === 0 ? (
-              <div className="min-h-full flex flex-col items-center justify-center py-12 text-center">
-                <p className="text-muted-foreground">
-                  該当する記録が見つかりません
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-10">
-                  {isSearchActive
-                    ? groupedSearchItems.map((group) => (
-                        <section
-                          key={group.dateLabel}
-                          className="flex flex-col gap-5"
-                        >
-                          <div className="flex items-center gap-2 w-full">
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground tabular-nums">
-                              <span>{group.dateLabel}</span>
-                              {group.totalSeconds > 0 ? (
-                                <>
-                                  <span>:</span>
-                                  <span>
-                                    {formatDurationHms(group.totalSeconds)}
-                                  </span>
-                                </>
-                              ) : null}
-                            </div>
-                            <div className="flex-1 h-px bg-border" />
-                          </div>
-
-                          <div className="flex flex-col gap-5">
-                            {group.items.map((item) => {
-                              if (item.kind === "bookMemo") {
-                                return (
-                                  <ListCard
-                                    key={item.key}
-                                    type="BookNote"
-                                    createdAt={item.memo.createdAt}
-                                    bookName={item.book.title}
-                                    bookNote={highlightText(
-                                      item.memo.text,
-                                      searchQuery,
-                                    )}
-                                  />
-                                );
-                              }
-
-                              const record = item.record;
-                              const book = record.bookId
-                                ? getBook(record.bookId)
-                                : null;
-                              const linkedMemo =
-                                record.bookId && record.bookMemoId
-                                  ? getBookMemoById(
-                                      record.bookId,
-                                      record.bookMemoId,
-                                    )
-                                  : undefined;
-                              const bookNoteText =
-                                linkedMemo?.text ?? record.bookMemo;
-                              const parsedRecordMemo = parseRecordMemo(
-                                record.memo ?? "",
-                              );
-                              const recordMemoText = parsedRecordMemo.body;
-                              const sourceUrl =
-                                parsedRecordMemo.meta.source_url ?? "";
-
-                              const recordNoteNode = item.matchedMemo
-                                ? highlightText(recordMemoText, searchQuery)
-                                : recordMemoText;
-
-                              const tagsNode = (() => {
-                                const items = getRecordTagItems(record);
-                                if (items.length === 0) return undefined;
-
-                                return items.map((t) => {
-                                  const tagMatched = t.text
-                                    .trim()
-                                    .toLowerCase()
-                                    .includes(normalizedQuery);
-
-                                  return (
-                                    <Tag key={t.key}>
-                                      {tagMatched
-                                        ? highlightText(t.text, searchQuery)
-                                        : t.text}
-                                    </Tag>
-                                  );
-                                });
-                              })();
-
-                              return (
-                                <ListCard
-                                  key={item.key}
-                                  type="Record"
-                                  durationSeconds={record.duration}
-                                  dateTime={record.startTime}
-                                  {...(sourceUrl ? { sourceUrl } : {})}
-                                  recordNote={recordNoteNode}
-                                  {...(bookNoteText
-                                    ? { bookNote: bookNoteText }
-                                    : {})}
-                                  {...(book?.title
-                                    ? { bookName: book.title }
-                                    : {})}
-                                  {...(tagsNode ? { tagsNode } : {})}
-                                  onEdit={() => handleOpenEditDialog(record.id)}
-                                  onDelete={() => void handleDelete(record.id)}
-                                />
-                              );
-                            })}
-                          </div>
-                        </section>
-                      ))
-                    : groupedRecords.map((group) => (
-                        <section
-                          key={group.dateLabel}
-                          className="flex flex-col gap-5"
-                        >
-                          <div className="flex items-center gap-2 w-full">
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground tabular-nums">
-                              <span>{group.dateLabel}</span>
-                              {group.totalSeconds > 0 ? (
-                                <>
-                                  <span>:</span>
-                                  <span>
-                                    {formatDurationHms(group.totalSeconds)}
-                                  </span>
-                                </>
-                              ) : null}
-                            </div>
-                            <div className="flex-1 h-px bg-border" />
-                          </div>
-
-                          <div className="flex flex-col gap-5">
-                            {group.items.map((record) => {
-                              const book = record.bookId
-                                ? getBook(record.bookId)
-                                : null;
-                              const linkedMemo =
-                                record.bookId && record.bookMemoId
-                                  ? getBookMemoById(
-                                      record.bookId,
-                                      record.bookMemoId,
-                                    )
-                                  : undefined;
-                              const bookNoteText =
-                                linkedMemo?.text ?? record.bookMemo;
-                              const sourceUrl =
-                                parseRecordMemo(record.memo ?? "").meta
-                                  .source_url ?? "";
-
-                              const tagsNode = (() => {
-                                const items = getRecordTagItems(record);
-                                if (items.length === 0) return undefined;
-                                return items.map((t) => (
-                                  <Tag key={t.key}>{t.text}</Tag>
-                                ));
-                              })();
-
-                              return (
-                                <ListCard
-                                  key={record.id}
-                                  type="Record"
-                                  durationSeconds={record.duration}
-                                  dateTime={record.startTime}
-                                  {...(sourceUrl ? { sourceUrl } : {})}
-                                  recordNote={
-                                    parseRecordMemo(record.memo ?? "").body
-                                  }
-                                  {...(bookNoteText
-                                    ? { bookNote: bookNoteText }
-                                    : {})}
-                                  {...(book?.title
-                                    ? { bookName: book.title }
-                                    : {})}
-                                  {...(tagsNode ? { tagsNode } : {})}
-                                  onEdit={() => handleOpenEditDialog(record.id)}
-                                  onDelete={() => void handleDelete(record.id)}
-                                />
-                              );
-                            })}
-                          </div>
-                        </section>
-                      ))}
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="reading">
+          {searchOpen ? (
+            <RecordSearch
+              query={searchQuery}
+              setQuery={setSearchQuery}
+              card={card}
+              close={() => {
+                setSearchOpen(false);
+                setSearchQuery("");
+                requestAnimationFrame(() =>
+                  window.scrollTo(0, scrollBeforeSearch.current),
+                );
+              }}
+            />
+          ) : (
+            <>
+              <header className="flex h-[70px] items-center gap-1">
+                <Feather size={22} color="#5e84a6" />
+                <h1 className="mr-auto text-[clamp(17px,5.6vw,22px)] font-medium">
+                  読書記録
+                </h1>
+                <button
+                  aria-label="記録を検索"
+                  className="grid size-11 place-items-center text-[#5e84a6]"
+                  onClick={() => {
+                    scrollBeforeSearch.current = window.scrollY;
+                    window.scrollTo(0, 0);
+                    setSearchOpen(true);
+                  }}
+                >
+                  <Search size={21} />
+                </button>
+                {addRecordButton}
+              </header>
+              <ReadingWeek
+                records={records}
+                offset={week}
+                move={setWeek}
+                card={card}
+                add={addRecordButton}
+              />
+            </>
+          )}
         </div>
       </div>
-
       <Dialog
         open={isAddDialogOpen}
         onOpenChange={(open) => {
@@ -1231,7 +778,9 @@ export function RecordSingleView({
           void handleConfirmAdd();
         }}
         cancelButtonProps={{ disabled: isSaving }}
-        confirmButtonProps={{ disabled: isSaving || durationSeconds <= 0 }}
+        confirmButtonProps={{
+          disabled: isSaving || album.busy || durationSeconds <= 0,
+        }}
       >
         <div className="flex flex-col gap-4">
           <FieldItem
@@ -1351,6 +900,7 @@ export function RecordSingleView({
             }
           />
 
+          <PhotoGrid photos={album.photos} album={album} disabled={isSaving} />
           <FieldItem
             className="w-full"
             labelProps={{ text: "書籍に関するメモ", showOptionalLabel: true }}

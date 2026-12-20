@@ -199,10 +199,11 @@ export function MockAppProvider({
 
     const addRecord = async (
       record: Omit<ReadingRecord, "id" | "createdAt">,
+      recordId?: string,
     ) => {
       setRecords((prev) => [
         {
-          id: `record-${Date.now()}`,
+          id: recordId ?? `record-${Date.now()}`,
           ...record,
           createdAt: new Date().toISOString(),
         },

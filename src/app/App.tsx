@@ -172,7 +172,7 @@ function AppContent() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col">
+    <div className="relative min-h-screen w-full flex flex-col has-[[data-record-search]]:[&>nav]:hidden">
       {/* Main Content */}
       <main className="flex-1 w-full pb-24">
         <div className="w-full">
@@ -240,6 +240,7 @@ function AppContent() {
             <>
               {currentPage === "home" ? (
                 <TimerPage
+                  key={user?.uid}
                   showOcrEntry={isOcrHandwrittenMemoEnabled()}
                   onOpenOcr={() => {
                     setOcrActive(true);
@@ -249,6 +250,7 @@ function AppContent() {
               {currentPage === "books" && <BookCollectionView />}
               {currentPage === "records" && (
                 <RecordSingleView
+                  key={user?.uid}
                   subPage={recordsSubPage}
                   onSubPageChange={handleChangeRecordsSubPage}
                 />
@@ -270,7 +272,7 @@ function AppContent() {
       <nav className="fixed bottom-0 left-0 right-0 pointer-events-none">
         {ocrActive || isMigrationBlocked || isKeyboardInputMode ? null : (
           <div className="max-w-2xl mx-auto px-4 pb-4">
-            <div className="pointer-events-auto -translate-y-6 max-w-[345px] mx-auto">
+            <div className="pointer-events-auto -translate-y-[9px] max-w-[345px] mx-auto">
               <TabBar currentPage={currentPage} onChange={handleChangePage} />
             </div>
           </div>

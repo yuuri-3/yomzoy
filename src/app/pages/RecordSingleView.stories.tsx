@@ -1,3 +1,4 @@
+import { within, userEvent, expect } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { RecordSingleView } from "./RecordSingleView";
@@ -18,7 +19,7 @@ export default {
   },
   decorators: [
     (Story) => (
-      <div className="h-dvh w-full overflow-hidden">
+      <div className="min-h-dvh w-full">
         <Story />
       </div>
     ),
@@ -173,29 +174,23 @@ export const Filtered: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const input = canvasElement.querySelector(
-      'input[placeholder="キーワードで検索"]',
-    ) as HTMLInputElement | null;
-
-    if (input) {
-      const setNativeValue = (el: HTMLInputElement, value: string) => {
-        const valueSetter = Object.getOwnPropertyDescriptor(el, "value")?.set;
-        const prototype = Object.getPrototypeOf(el);
-        const prototypeValueSetter = Object.getOwnPropertyDescriptor(
-          prototype,
-          "value",
-        )?.set;
-
-        if (prototypeValueSetter && valueSetter !== prototypeValueSetter) {
-          prototypeValueSetter.call(el, value);
-        } else {
-          valueSetter?.call(el, value);
-        }
-      };
-
-      input.focus();
-      setNativeValue(input, "メモ");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("記録を検索"));
+    await userEvent.type(canvas.getByLabelText("検索語"), "メモ{enter}");
+    await expect(canvas.getByText("検索結果")).toBeVisible();
+  },
+};
+export const SearchStart: Story = {
+  ...Default,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByLabelText("記録を検索"));
+  },
+};
+export const RecordMenu: Story = {
+  ...Default,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getAllByLabelText("記録メニュー")[0]!,
+    );
   },
 };

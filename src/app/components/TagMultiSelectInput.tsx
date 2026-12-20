@@ -23,6 +23,7 @@ function equalsTagText(a: string, b: string) {
 }
 
 export type TagMultiSelectInputProps = {
+  compact?: boolean;
   id?: string;
   value: string[]; // tagIds
   onChange: (next: string[]) => void; // tagIds
@@ -34,6 +35,7 @@ export type TagMultiSelectInputProps = {
 };
 
 export function TagMultiSelectInput({
+  compact,
   id,
   value,
   onChange,
@@ -43,6 +45,7 @@ export function TagMultiSelectInput({
   disabled,
   className,
 }: TagMultiSelectInputProps) {
+  const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isComposing, setIsComposing] = useState(false);
@@ -78,7 +81,7 @@ export function TagMultiSelectInput({
     if (!query) return normalizedOptions;
     const q = query.toLocaleLowerCase();
     return normalizedOptions.filter((t) =>
-      t.text.toLocaleLowerCase().includes(q),
+      t.text.toLocaleLowerCase().includes(q)
     );
   }, [normalizedOptions, query]);
 
@@ -143,130 +146,168 @@ export function TagMultiSelectInput({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverAnchor asChild>
-          <div ref={anchorRef} className="w-full">
-            <NeumorphicInput
-              id={id}
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder={placeholder}
-              disabled={disabled}
-              autoComplete="off"
-              onFocus={() => setOpen(true)}
-              onCompositionStart={() => {
-                setIsComposing(true);
-              }}
-              onCompositionEnd={() => {
-                setIsComposing(false);
-                // IME確定のEnterと「追加」のEnterを分離するため、確定直後のEnterは無視
-                ignoreNextEnterRef.current = true;
-                window.setTimeout(() => {
-                  ignoreNextEnterRef.current = false;
-                }, 0);
-                setOpen(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setOpen(false);
-                  return;
-                }
-
-                if (e.key === "Enter") {
-                  const native = e.nativeEvent as unknown as {
-                    isComposing?: boolean;
-                  };
-
-                  // IME変換確定のEnterでは追加しない
-                  if (
-                    ignoreNextEnterRef.current ||
-                    isComposing ||
-                    native.isComposing
-                  ) {
-                    setOpen(true);
-                    return;
-                  }
-
-                  e.preventDefault();
-                  const text = normalizeTagText(inputValue);
-                  if (!text) return;
-
-                  const exact = findExactMatch(text);
-                  if (exact) {
-                    toggleTagId(exact.id);
-                    setInputValue("");
-                    setOpen(true);
-                    return;
-                  }
-
-                  if (canCreate) {
-                    void createTag(text);
-                    return;
-                  }
-                }
-              }}
-            />
-          </div>
-        </PopoverAnchor>
-
-        <PopoverContent
-          align="start"
-          className="w-[--radix-popover-trigger-width] max-h-[min(var(--radix-popover-content-available-height),15rem)] overflow-y-auto overscroll-contain touch-pan-y p-1"
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onWheelCapture={(e) => {
-            e.stopPropagation();
-          }}
-          onInteractOutside={(e) => {
-            const target = e.target as Node | null;
-            if (target && anchorRef.current?.contains(target)) {
-              e.preventDefault();
-            }
+      {compact && (
+        <div className="flex flex-wrap gap-2">
+          {value.map((key) => (
+            <button
+              type="button"
+              key={key}
+              className="chip"
+              aria-label={(tagsById.get(key)?.text ?? key) + " を削除"}
+              onClick={() => removeTag(key)}
+            >
+              {tagsById.get(key)?.text ?? key}
+              <IconClose size={3} />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="raised h-9 px-4 text-sm"
+            style={{ borderRadius: 18 }}
+            aria-label="タグを追加"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <span className="text-lg text-[#52799d]">＋</span>
+            {!value.length && "タグを追加"}
+          </button>
+        </div>
+      )}
+      {(!compact || expanded) && (
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setExpanded(false);
           }}
         >
-          <div>
-            {canCreate && (
-              <button
-                type="button"
-                className="w-full rounded-sm px-2 py-2 text-left text-sm hover:bg-accent"
-                onClick={() => {
-                  void createTag(query);
+          <PopoverAnchor asChild>
+            <div ref={anchorRef} className="w-full">
+              <NeumorphicInput
+                autoFocus={compact}
+                id={id}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder={placeholder}
+                disabled={disabled}
+                autoComplete="off"
+                onFocus={() => setOpen(true)}
+                onCompositionStart={() => {
+                  setIsComposing(true);
                 }}
-                disabled={disabled || isCreating}
-              >
-                「{query}」を追加
-              </button>
-            )}
+                onCompositionEnd={() => {
+                  setIsComposing(false);
+                  // IME確定のEnterと「追加」のEnterを分離するため、確定直後のEnterは無視
+                  ignoreNextEnterRef.current = true;
+                  window.setTimeout(() => {
+                    ignoreNextEnterRef.current = false;
+                  }, 0);
+                  setOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setOpen(false);
+                    return;
+                  }
 
-            {filteredOptions.length === 0 && !canCreate ? (
-              <p className="px-2 py-2 text-sm text-muted-foreground">
-                候補がありません
-              </p>
-            ) : (
-              filteredOptions.map((tag) => {
-                const selected = isSelected(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-accent",
-                      selected && "bg-accent",
-                    )}
-                    onClick={() => toggleTagId(tag.id)}
-                  >
-                    <span className="inline-flex size-4 items-center justify-center">
-                      {selected ? <IconCheck size={4} /> : null}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">{tag.text}</span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+                  if (e.key === "Enter") {
+                    const native = e.nativeEvent as unknown as {
+                      isComposing?: boolean;
+                    };
 
-      {value.length > 0 ? (
+                    // IME変換確定のEnterでは追加しない
+                    if (
+                      ignoreNextEnterRef.current ||
+                      isComposing ||
+                      native.isComposing
+                    ) {
+                      setOpen(true);
+                      return;
+                    }
+
+                    e.preventDefault();
+                    const text = normalizeTagText(inputValue);
+                    if (!text) return;
+
+                    const exact = findExactMatch(text);
+                    if (exact) {
+                      toggleTagId(exact.id);
+                      setInputValue("");
+                      setOpen(true);
+                      return;
+                    }
+
+                    if (canCreate) {
+                      void createTag(text);
+                      return;
+                    }
+                  }
+                }}
+              />
+            </div>
+          </PopoverAnchor>
+
+          <PopoverContent
+            align="start"
+            className="w-[--radix-popover-trigger-width] max-h-[min(var(--radix-popover-content-available-height),15rem)] overflow-y-auto overscroll-contain touch-pan-y p-1"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onWheelCapture={(e) => {
+              e.stopPropagation();
+            }}
+            onInteractOutside={(e) => {
+              const target = e.target as Node | null;
+              if (target && anchorRef.current?.contains(target)) {
+                e.preventDefault();
+              }
+            }}
+          >
+            <div>
+              {canCreate && (
+                <button
+                  type="button"
+                  className="w-full rounded-sm px-2 py-2 text-left text-sm hover:bg-accent"
+                  onClick={() => {
+                    void createTag(query);
+                  }}
+                  disabled={disabled || isCreating}
+                >
+                  「{query}」を追加
+                </button>
+              )}
+
+              {filteredOptions.length === 0 && !canCreate ? (
+                <p className="px-2 py-2 text-sm text-muted-foreground">
+                  候補がありません
+                </p>
+              ) : (
+                filteredOptions.map((tag) => {
+                  const selected = isSelected(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-accent",
+                        selected && "bg-accent"
+                      )}
+                      onClick={() => toggleTagId(tag.id)}
+                    >
+                      <span className="inline-flex size-4 items-center justify-center">
+                        {selected ? <IconCheck size={4} /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {tag.text}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
+
+      {!compact && value.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {value.map((tagId) => {
             const label = tagsById.get(tagId)?.text ?? tagId;

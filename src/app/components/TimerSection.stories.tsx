@@ -13,7 +13,7 @@ export default {
   decorators: [
     (Story) => (
       <div className="min-h-dvh w-full">
-        <div className="max-w-2xl mx-auto p-6 pb-28">
+        <div className="reading w-[min(393px,100vw)]">
           <Story />
         </div>
       </div>

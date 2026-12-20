@@ -30,7 +30,10 @@ import {
   deleteTag as deleteTagInRepository,
   restoreTag as restoreTagInRepository,
 } from "../repositories/tagRepository";
-import { getTotalPauseSeconds, normalizePauseIntervals } from "../utils/recordDuration";
+import {
+  getTotalPauseSeconds,
+  normalizePauseIntervals,
+} from "../utils/recordDuration";
 
 // App context for managing global state
 interface AppContextType {
@@ -69,7 +72,10 @@ interface AppContextType {
 
   // Records
   records: ReadingRecord[];
-  addRecord: (record: Omit<ReadingRecord, "id" | "createdAt">) => Promise<void>;
+  addRecord: (
+    record: Omit<ReadingRecord, "id" | "createdAt">,
+    recordId?: string,
+  ) => Promise<void>;
   updateRecord: (id: string, record: Partial<ReadingRecord>) => Promise<void>;
   deleteRecord: (id: string) => Promise<void>;
   restoreRecord: (record: ReadingRecord) => Promise<void>;
@@ -363,7 +369,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
               memo,
               ...(tagIds !== undefined ? { tagIds } : {}),
               pauseIntervals: normalizePauseIntervals(
-                (data as unknown as { pauseIntervals?: unknown }).pauseIntervals,
+                (data as unknown as { pauseIntervals?: unknown })
+                  .pauseIntervals,
               ),
               startTime: (() => {
                 const v = (data as unknown as { startTime?: unknown })
@@ -620,7 +627,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Record operations
   const addRecord = useCallback(
-    async (record: Omit<ReadingRecord, "id" | "createdAt">) => {
+    async (
+      record: Omit<ReadingRecord, "id" | "createdAt">,
+      recordId?: string,
+    ) => {
       if (!db || !uid) {
         throw new Error(
           "ログイン情報の取得中です。少し待ってからもう一度お試しください",
@@ -628,7 +638,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const startTs = toTimestampFromIsoOrThrow(record.startTime, "startTime");
       const endTs = toTimestampFromIsoOrThrow(record.endTime, "endTime");
-      await addDoc(collection(db, "users", uid, "records"), {
+      const ref = collection(db, "users", uid, "records");
+      await setDoc(recordId ? doc(ref, recordId) : doc(ref), {
         ...stripUndefined({
           ...(record as unknown as Record<string, unknown>),
           duration:

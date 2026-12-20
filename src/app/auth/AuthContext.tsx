@@ -1,3 +1,4 @@
+import { transferAlbums } from "../repositories/photos";
 import React, {
   createContext,
   useContext,
@@ -95,6 +96,7 @@ export async function deleteAccountImpl(args: {
     },
   });
 
+  await transferAlbums(uid);
   await args.deleteAuthUser(currentUser);
   args.cleanupLocalStorageForUid(uid, {
     guestCreateNotice: true,
@@ -278,7 +280,7 @@ function cleanupLocalStorageForUid(
 
   const prefixes: string[] = [];
   if (options.guestCreateNotice) prefixes.push("yomzoy:guestCreateNotice:v");
-  if (options.timerState) prefixes.push("yomzoy:timerState:v");
+  if (options.timerState) prefixes.push("yomzoy:timerState:v", "yomzoy:history:v", "yomzoy:timerInputs:v");
   if (prefixes.length === 0) return;
 
   try {
@@ -781,9 +783,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     pendingFallbackDataRef.current = {
                       anonUser: currentUser,
                       anonUid,
-                      ...(expectedEmail !== undefined
-                        ? { expectedEmail }
-                        : {}),
+                      ...(expectedEmail !== undefined ? { expectedEmail } : {}),
                       reasonCode: code,
                       mergeRequest,
                       linkErrorCredential,
@@ -828,9 +828,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   pendingFallbackDataRef.current = {
                     anonUser: currentUser,
                     anonUid,
-                    ...(expectedEmail !== undefined
-                      ? { expectedEmail }
-                      : {}),
+                    ...(expectedEmail !== undefined ? { expectedEmail } : {}),
                     reasonCode: code,
                     anonTags,
                     anonBooks,
@@ -967,6 +965,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 secret: pending.mergeRequest.secret,
               });
 
+              if (auth.currentUser)
+                await transferAlbums(pending.anonUid, auth.currentUser.uid);
               cleanupLocalStorageForUid(pending.anonUid, {
                 guestCreateNotice: true,
                 timerState: true,
@@ -1176,6 +1176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return false;
           }
 
+          if (nextUid) await transferAlbums(pending.anonUid, nextUid);
           // 6) ゲスト（anon）アカウントとデータの削除
           // anon権限で削除する必要があるため、一時的にanonへ戻して削除→最後にGoogleへ戻す。
           let cleanupSucceeded = true;
@@ -1392,6 +1393,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return false;
           }
 
+          if (nextUid) await transferAlbums(pending.anonUid, nextUid);
           // 6) ゲスト（anon）アカウントとデータの削除
           let cleanupSucceeded = true;
           try {
