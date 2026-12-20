@@ -280,7 +280,7 @@ function cleanupLocalStorageForUid(
 
   const prefixes: string[] = [];
   if (options.guestCreateNotice) prefixes.push("yomzoy:guestCreateNotice:v");
-  if (options.timerState) prefixes.push("yomzoy:timerState:v");
+  if (options.timerState) prefixes.push("yomzoy:timerState:v", "yomzoy:history:v", "yomzoy:timerInputs:v");
   if (prefixes.length === 0) return;
 
   try {

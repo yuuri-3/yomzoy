@@ -172,7 +172,7 @@ function AppContent() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col">
+    <div className="relative min-h-screen w-full flex flex-col has-[[data-record-search]]:[&>nav]:hidden">
       {/* Main Content */}
       <main className="flex-1 w-full pb-24">
         <div className="w-full">
