@@ -137,7 +137,7 @@ export function PhotoGrid({
             >
               <Photo blob={photo} />
               {!album && photos.length > 1 && (
-                <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded-full bg-[#223347db] px-2 py-1 text-xs text-white">
+                <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded-full bg-[#223347db] px-2 py-1 text-xs font-normal text-white">
                   <Images size={14} />
                   {photos.length}枚
                 </span>
@@ -160,7 +160,7 @@ export function PhotoGrid({
         {album && photos.length > 0 && photos.length < MAX_PHOTOS && (
           <button
             type="button"
-            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[10px] bg-[#e0e5ec] text-[13px] text-[#52799d] shadow-[var(--shadow-neumorphism-sm)]"
+            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[10px] bg-[#e0e5ec] text-xs font-medium text-[#52799d] shadow-[var(--shadow-neumorphism-sm)]"
             onClick={() => setChoose(!choose)}
           >
             <Plus size={22} />
@@ -187,10 +187,10 @@ export function PhotoGrid({
             onChange={(e) => pick(e.currentTarget)}
           />
           {(!photos.length || choose) && (
-            <div className="flex flex-wrap gap-x-7 text-sm text-[#476f93]">
+            <div className="flex flex-wrap gap-x-7 text-[#476f93]">
               <button
                 type="button"
-                className="inline-flex h-11 items-center gap-1.5"
+                className="inline-flex h-11 items-center gap-1.5 text-xs font-medium"
                 onClick={() => camera.current?.click()}
               >
                 <Camera size={20} />
@@ -198,7 +198,7 @@ export function PhotoGrid({
               </button>
               <button
                 type="button"
-                className="inline-flex h-11 items-center gap-1.5"
+                className="inline-flex h-11 items-center gap-1.5 text-xs font-medium"
                 onClick={() => gallery.current?.click()}
               >
                 <Images size={20} />

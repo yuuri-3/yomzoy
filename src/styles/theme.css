@@ -248,6 +248,10 @@
   }
 }
 
+.reading,
+.reading-menu {
+  font-family: "Murecho", var(--font-sans);
+}
 .reading {
   --blue: #5e84a6;
   --caption: #78899e;
@@ -269,7 +273,7 @@
   background: var(--background-solid);
   box-shadow: var(--shadow-neumorphism-sm);
 }
-.reading .raised, .reading .chip {
+.reading .chip {
   font-weight: var(--font-weight-normal);
 }
 .reading .raised:active, .reading .recessed {
@@ -289,6 +293,9 @@
   background: #cfdce9;
   font-size: 13px;
   box-shadow: var(--shadow-neumorphism-inset);
+}
+.reading .record-number {
+  font-family: var(--font-sans);
 }
 .reading .digits {
   font-family: "Sometype Mono", monospace;

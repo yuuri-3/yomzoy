@@ -49,11 +49,11 @@ export function TimerDial({
       </svg>
       <div className="absolute inset-0 text-center" role="timer">
         {active && (
-          <div className="absolute top-[25%] w-full text-sm tracking-widest">
+          <div className="absolute top-[25%] w-full text-sm font-medium tracking-widest">
             {status}
           </div>
         )}
-        <div className="digits absolute top-[49%] -translate-y-1/2 w-full text-[min(18vw,72px)]">
+        <div className="digits absolute top-[49%] -translate-y-1/2 w-full text-[min(18.33vw,72px)]">
           {hhmm}
         </div>
         {active && (

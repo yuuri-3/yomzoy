@@ -56,7 +56,7 @@ export function ReadingWeek({
         <div className="text-sm">
           {now.getFullYear()}年{now.getMonth() + 1}月の読書時間
         </div>
-        <div className="digits mt-1 text-[min(11.7vw,46px)]">
+        <div className="record-number mt-1 font-medium text-[min(11.71vw,46px)] leading-[1.3] text-[var(--blue)]">
           {formatDurationHms(seconds)}
         </div>
         <div className="mt-[9px] text-[13px] text-[#78899e]">
@@ -101,7 +101,7 @@ export function ReadingWeek({
               <span className="mt-[7px]">{"月火水木金土日"[i]}</span>
               <span
                 aria-current={today ? "date" : undefined}
-                className="grid size-[26px] place-items-center rounded-full text-sm text-[#525f72] aria-[current=date]:bg-[#5e84a6] aria-[current=date]:text-white aria-[current=date]:shadow-[var(--shadow-neumorphism-sm)]"
+                className="record-number grid size-[26px] place-items-center rounded-full text-sm text-[#525f72] aria-[current=date]:bg-[#5e84a6] aria-[current=date]:text-white aria-[current=date]:shadow-[var(--shadow-neumorphism-sm)]"
               >
                 {date.getDate()}
               </span>
@@ -135,7 +135,7 @@ export function ReadingWeek({
         </span>
         {offset !== 0 && (
           <button
-            className="flex items-center gap-2 text-sm text-[#476f93]"
+            className="flex items-center gap-2 text-sm font-normal text-[#476f93]"
             onClick={() => move(0)}
           >
             <CornerUpRight size={16} />

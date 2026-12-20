@@ -162,7 +162,7 @@ export function TagMultiSelectInput({
           ))}
           <button
             type="button"
-            className="raised h-9 px-4 text-sm"
+            className="raised font-normal h-9 px-4 text-sm"
             style={{ borderRadius: 18 }}
             aria-label="タグを追加"
             aria-expanded={expanded}

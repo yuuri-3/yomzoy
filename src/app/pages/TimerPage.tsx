@@ -242,12 +242,12 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
               <label className="text-[15px] leading-5" htmlFor="memo">
                 記録メモ
                 {!values.memo && (
-                  <span className="ml-3 text-xs text-[#78899e]">任意</span>
+                  <span className="ml-3 text-xs font-normal text-[#78899e]">任意</span>
                 )}
               </label>
               <div className="recessed rounded-[8px] px-[14px] pt-[14px] pb-2 focus-within:ring-2 focus-within:ring-blue-300">
                 <NeumorphicTextarea
-                  className="min-h-10 resize-none border-none bg-transparent p-0 [box-shadow:none] focus-visible:ring-0 text-[15px] leading-5 placeholder:text-[#78899e]"
+                  className="min-h-10 resize-none border-none bg-transparent p-0 [box-shadow:none] focus-visible:ring-0 text-base leading-[1.3] placeholder:text-[#78899e]"
                   id="memo"
                   placeholder="例）10ページまで読んだ"
                   value={values.memo}
@@ -264,11 +264,11 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
               <label className="text-[15px] leading-5" htmlFor="bookMemo">
                 書籍メモ
                 {!values.bookMemo && (
-                  <span className="ml-3 text-xs text-[#78899e]">任意</span>
+                  <span className="ml-3 text-xs font-normal text-[#78899e]">任意</span>
                 )}
               </label>
               <NeumorphicTextarea
-                className="recessed min-h-[72px] rounded-[8px] p-[14px] text-[15px] leading-5 placeholder:text-[#78899e]"
+                className="recessed min-h-[72px] rounded-[8px] p-[14px] text-base leading-[1.3] placeholder:text-[#78899e]"
                 id="bookMemo"
                 placeholder="例）第2章に具体的な例が多い"
                 value={values.bookMemo}
@@ -279,7 +279,7 @@ export function TimerPage({ showOcrEntry, onOpenOcr }: TimerPageProps) {
                 autoResize
               />
             </div>
-            <div className="grid gap-3 text-[15px]">
+            <div className="grid gap-3 text-[15px] font-medium">
               タグ
               <TagMultiSelectInput
                 compact

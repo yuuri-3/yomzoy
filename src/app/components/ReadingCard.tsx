@@ -48,7 +48,7 @@ export function ReadingCard({
           style={{ color: today ? "#5e84a6" : "#78899e" }}
         >
           <div
-            className="digits text-2xl"
+            className="record-number text-2xl font-normal leading-[1.3]"
             style={{ color: today ? "#5e84a6" : "#525f72" }}
           >
             {date.getDate()}
@@ -81,17 +81,17 @@ export function ReadingCard({
             align="end"
             side="top"
             sideOffset={8}
-            className="w-[169px] rounded-[16px] bg-[#f2f6fa] border-0 p-[5px] shadow-lg"
+            className="reading-menu w-[169px] rounded-[16px] bg-[#f2f6fa] border-0 p-[5px] shadow-lg"
           >
             <DropdownMenuItem
-              className="h-[50px] gap-3 px-3 text-[15px] text-[#435e79]"
+              className="h-[50px] gap-3 px-3 text-[15px] font-medium text-[#435e79]"
               onSelect={edit}
             >
               <Pencil className="size-[19px] text-current" />
               記録を編集
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="h-[50px] gap-3 px-3 text-[15px] text-[#ab5056] border-t border-[#d6dee7]"
+              className="h-[50px] gap-3 px-3 text-[15px] font-medium text-[#ab5056] border-t border-[#d6dee7]"
               onSelect={remove}
             >
               <Trash2 className="size-[19px] text-current" />
