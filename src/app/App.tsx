@@ -270,7 +270,7 @@ function AppContent() {
       <nav className="fixed bottom-0 left-0 right-0 pointer-events-none">
         {ocrActive || isMigrationBlocked || isKeyboardInputMode ? null : (
           <div className="max-w-2xl mx-auto px-4 pb-4">
-            <div className="pointer-events-auto -translate-y-6 max-w-[345px] mx-auto">
+            <div className="pointer-events-auto -translate-y-[9px] max-w-[345px] mx-auto">
               <TabBar currentPage={currentPage} onChange={handleChangePage} />
             </div>
           </div>
