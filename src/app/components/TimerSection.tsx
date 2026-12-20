@@ -129,9 +129,10 @@ export function TimerSection({
 
     // Firestore write acknowledgements can be delayed on poor networks.
 
+    let bookMemoId: string | undefined;
     const saveRecord = async () => {
       const trimmedBookMemo = bookMemoSnapshot.trim();
-      const bookMemoId =
+      bookMemoId ??=
         trimmedBookMemo && selectedBookIdSnapshot
           ? await addBookMemo(selectedBookIdSnapshot, trimmedBookMemo)
           : undefined;
@@ -158,13 +159,18 @@ export function TimerSection({
       );
     };
 
-    void saveRecord()
-      .then(() => toast.success("計測結果を保存しました"))
-      .catch((err) => {
-        console.error(err);
-        toast.error("計測結果の保存に失敗しました");
-      });
-
+    const persist = () => {
+      void saveRecord()
+        .then(() => toast.success("計測結果を保存しました"))
+        .catch((err) => {
+          console.error(err);
+          toast.error("計測結果の保存に失敗しました", {
+            duration: Infinity,
+            action: { label: "再試行", onClick: persist },
+          });
+        });
+    };
+    persist();
     stopInFlightRef.current = false;
   };
 
@@ -213,11 +219,14 @@ export function TimerSection({
       <TimerDial
         elapsed={timerState.elapsedTime}
         running={isRunningUi}
-        startedAt={measurementStartMsRef.current}
+        startedAt={
+          measurementStartMsRef.current ??
+          Date.now() - timerState.elapsedTime * 1000
+        }
       />
       <div className="flex gap-3 text-[17px]">
         <button
-          className="raised h-[58px] flex-1"
+          className="raised text-[17px] h-[58px] flex-1"
           type="button"
           disabled={isStarting || isStopping}
           onClick={isRunningUi ? handlePause : handleStart}
@@ -235,7 +244,7 @@ export function TimerSection({
         </button>
         {isRunningUi && (
           <button
-            className="raised h-[58px] flex-[1.04] text-white"
+            className="raised text-[17px] h-[58px] flex-[1.04] text-white"
             style={{ background: "#5b83a5" }}
             type="button"
             disabled={isStopping || album?.busy}

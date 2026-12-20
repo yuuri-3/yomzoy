@@ -20,13 +20,15 @@ export async function writeAlbum(
   uid: string,
   id: string,
   photos: Blob[],
-  fromDraft = false
+  fromDraft = false,
 ) {
   const tx = (await database()).transaction("albums", "readwrite");
   if (photos.length) await tx.store.put(photos, [uid, id]);
   else await tx.store.delete([uid, id]);
   if (fromDraft) await tx.store.delete([uid, DRAFT]);
   await tx.done;
+  if (id !== DRAFT)
+    window.dispatchEvent(new Event("photos:" + JSON.stringify([uid, id])));
 }
 
 export async function transferAlbums(uid: string, target?: string) {
@@ -39,7 +41,7 @@ export async function transferAlbums(uid: string, target?: string) {
       const prior = await tx.store.get([target, id]);
       await tx.store.put(
         [...(prior ?? []), ...cursor.value].slice(0, MAX_PHOTOS),
-        [target, id]
+        [target, id],
       );
     }
     await cursor.delete();
@@ -64,8 +66,8 @@ export async function resizePhoto(file: File) {
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error("画像を変換できません"))),
         "image/jpeg",
-        0.88
-      )
+        0.88,
+      ),
     );
   } finally {
     bitmap.close();

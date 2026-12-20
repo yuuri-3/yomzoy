@@ -240,6 +240,7 @@ function AppContent() {
             <>
               {currentPage === "home" ? (
                 <TimerPage
+                  key={user?.uid}
                   showOcrEntry={isOcrHandwrittenMemoEnabled()}
                   onOpenOcr={() => {
                     setOcrActive(true);
@@ -249,6 +250,7 @@ function AppContent() {
               {currentPage === "books" && <BookCollectionView />}
               {currentPage === "records" && (
                 <RecordSingleView
+                  key={user?.uid}
                   subPage={recordsSubPage}
                   onSubPageChange={handleChangeRecordsSubPage}
                 />

@@ -15,6 +15,13 @@ export function useAlbum(id: string | null) {
   const uid = useAuth().user?.uid ?? "anon";
   const key = JSON.stringify([uid, id]);
   const [album, setAlbum] = useState({ key: "", photos: [] as Blob[] });
+  const [version, refresh] = useState(0);
+  useEffect(() => {
+    const listener = () => refresh((v) => v + 1);
+    const event = "photos:" + key;
+    window.addEventListener(event, listener);
+    return () => window.removeEventListener(event, listener);
+  }, [key]);
   const [processing, setProcessing] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -37,7 +44,7 @@ export function useAlbum(id: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [uid, id, key]);
+  }, [uid, id, key, version]);
   const photos = album.key === key ? album.photos : [];
   async function change(next: Blob[]) {
     if (id === DRAFT) await writeAlbum(uid, DRAFT, next);
